@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Petition System — Live Demo</title>
+<style>
+  :root{--ig:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5);
+    --text:#262626;--muted:#737373;--border:#dbdbdb;--bg:#fafafa}
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,system-ui,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:0 16px 32px}
+  .wrap{max-width:860px;margin:0 auto}
+  header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.96);padding:14px 0;border-bottom:1px solid var(--border)}
+  .brand{font-size:19px;font-weight:700}
+  .ring{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--ig);color:#fff;font-size:16px;margin-right:8px;vertical-align:-9px}
+  nav{display:flex;gap:8px;flex-wrap:wrap}
+  button{padding:10px 18px;border:0;border-radius:9px;font-weight:600;font-size:14px;cursor:pointer;background:#0095f6;color:#fff}
+  button:hover{background:#1877f2}
+  .ghost{background:#efefef;color:var(--text)} .ghost:hover{background:#dbdbdb}
+  #officerBtn{background:var(--ig);color:#fff}
+  h1{font-size:26px;margin:22px 0 8px} p{color:#3d3d3d;line-height:1.6}
+  .card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:16px}
+  .card h2{margin:0 0 6px;font-size:19px}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  input,textarea,select{width:100%;padding:11px;border-radius:8px;border:1px solid var(--border);background:#fafafa;color:var(--text);font-size:15px}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:#a8a8a8;background:#fff}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .result{white-space:pre-wrap;background:#fafafa;border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:14px;font-size:14px;line-height:1.65;display:none}
+  .pet{border-bottom:1px solid #efefef;padding:12px 0;font-size:14px;line-height:1.6}
+  .pet:last-child{border-bottom:0}
+  .p1{color:#ed4956;font-weight:800}.p2{color:#f59e0b;font-weight:800}
+  .p3{color:#0095f6;font-weight:800}.p4{color:#737373;font-weight:800}
+  .muted{color:var(--muted);font-size:13px}
+  .demo-note{background:#fff8e6;border:1px solid #f5d67b;border-radius:10px;padding:12px 14px;font-size:13.5px;margin-top:16px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="ring">🏛️</span>AI Petition System</div>
+    <nav>
+      <button class="ghost" id="citizenBtn" type="button">👥 Citizen Login</button>
+      <button id="officerBtn" type="button">👨‍💼 Officer Login</button>
+    </nav>
+  </header>
+
+  <h1>AI Petition Classification System</h1>
+  <p>Submit your local problem as <b>text, photo or voice</b>. AI classifies it,
+     routes it to the correct government department, and prioritises it by
+     sentiment analysis. You get a tracking ID to follow the status.</p>
+  <div class="demo-note">📱 <b>Live browser demo</b> — classification runs in JavaScript and
+    data is saved in this browser only. Full Python/FastAPI version:
+    <a href="https://github.com/KanagavelSaii/ai-petition-classifier">GitHub repo</a>.</div>
+
+  <div class="card" id="authCard">
+    <h2>🔐 Login</h2>
+    <div id="loggedOut">
+      <label>I am a</label>
+      <select id="roleSelect">
+        <option value="citizen">👥 Citizen (common people)</option>
+        <option value="official">👨‍💼 Government Official</option>
+      </select>
+      <div id="citizenFields">
+        <label>Username</label><input id="citizenUser" placeholder="e.g. kanagavel">
+        <p class="muted">Demo: use the <b>same username as password</b>.</p>
+      </div>
+      <div id="officerFields" style="display:none">
+        <label>Select your department username</label>
+        <select id="officerUser">
+          <option value="water">water — Water Supply</option>
+          <option value="electricity">electricity — TANGEDCO</option>
+          <option value="health">health — Health Department</option>
+          <option value="roads">roads — Highways / Municipality</option>
+          <option value="sanitation">sanitation — Sanitation</option>
+          <option value="education">education — Education</option>
+          <option value="agriculture">agriculture — Agriculture</option>
+          <option value="revenue">revenue — Revenue / Taluk</option>
+          <option value="police">police — Police</option>
+          <option value="welfare">welfare — Social Welfare</option>
+          <option value="collector">collector — District Collectorate</option>
+        </select>
+      </div>
+      <label>Password</label><input id="authPassword" type="password">
+      <div class="row"><button id="loginBtn" type="button">Login</button></div>
+      <p class="muted">👨‍💼 Officer password: <b>department@1234</b></p>
+      <div class="result" id="authResult"></div>
+    </div>
+    <div id="loggedIn" style="display:none">
+      <p id="welcomeText"></p>
+      <button class="ghost" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </div>
+
+  <div class="card" id="myCard" style="display:none">
+    <h2>🗂️ My Petitions</h2>
+    <div id="myList"></div>
+  </div>
+
+  <div class="card" id="officialCard" style="display:none">
+    <h2>👨‍💼 Official Dashboard</h2>
+    <p class="muted" id="officialSub"></p>
+    <div id="officialList"></div>
+  </div>
+
+  <div class="card">
+    <h2>📨 Submit a Petition</h2>
+    <label>Your name *</label><input id="petName">
+    <label>Location / Village / Ward</label><input id="petLocation">
+    <label>Describe your problem (English or Tamil) *</label>
+    <textarea id="petText" rows="4" placeholder="e.g. No drinking water in our street for 5 days, 50 families suffering, pipeline leakage near the tank"></textarea>
+    <label>Photo / voice (demo: file name is recorded)</label>
+    <input id="petFile" type="file" accept="image/*,audio/*">
+    <div class="row"><button id="submitBtn" type="button">Submit Petition</button></div>
+    <div class="result" id="submitResult"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 Track Your Petition</h2>
+    <label>Tracking ID</label><input id="trackId" placeholder="PET-XXXXXX">
+    <div class="row"><button id="trackBtn" type="button">Check Status</button></div>
+    <div class="result" id="trackResult"></div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = {
+  "Water Supply": ["TWAD Board / Municipal Water Supply", {"water":3,"drinking water":4,"tap":2,"pipeline":3,"borewell":3,"tank":2,"leakage":3,"no water":4,"water supply":4,"தண்ணீர்":3,"குடிநீர்":4}],
+  "Roads & Transport": ["Highways Department / Municipality", {"road":3,"pothole":4,"street":2,"bridge":3,"bus":2,"traffic":2,"footpath":3,"சாலை":3}],
+  "Electricity": ["TANGEDCO (Electricity Board)", {"electricity":4,"power cut":4,"power":2,"transformer":4,"street light":4,"wire":2,"voltage":3,"மின்சாரம்":4,"மின்வெட்டு":4}],
+  "Sanitation & Waste": ["Municipality / Panchayat (Sanitation)", {"garbage":4,"waste":3,"drainage":4,"sewage":4,"toilet":3,"mosquito":3,"குப்பை":4,"சாக்கடை":4}],
+  "Health": ["Health Department / Government Hospital", {"hospital":4,"doctor":3,"medicine":3,"dengue":4,"ambulance":4,"clinic":3,"மருத்துவமனை":4}],
+  "Education": ["School Education Department", {"school":4,"teacher":3,"student":2,"college":3,"scholarship":4,"classroom":3,"பள்ளி":4,"ஆசிரியர்":3}],
+  "Agriculture": ["Agriculture Department", {"farmer":3,"crop":4,"fertilizer":4,"irrigation":4,"விவசாயம்":4,"பயிர்":4}],
+  "Land & Revenue": ["Revenue Department / Taluk Office", {"land":3,"patta":4,"survey":3,"encroachment":4,"certificate":2,"நிலம்":3,"பட்டா":4}],
+  "Law & Order": ["Police Department", {"police":4,"theft":4,"robbery":4,"accident":3,"crime":4,"காவல்":4}],
+  "Welfare & Pension": ["Social Welfare Department", {"pension":4,"welfare":3,"ration":3,"widow":3,"ஓய்வூதியம்":4}]
+};
+const OFFICER_DEPT = {water:"TWAD Board / Municipal Water Supply",electricity:"TANGEDCO (Electricity Board)",
+  health:"Health Department / Government Hospital",roads:"Highways Department / Municipality",
+  sanitation:"Municipality / Panchayat (Sanitation)",education:"School Education Department",
+  agriculture:"Agriculture Department",revenue:"Revenue Department / Taluk Office",
+  police:"Police Department",welfare:"Social Welfare Department",
+  collector:"District Collectorate (Grievance Cell)"};
+const NEG = ["suffering","danger","dangerous","urgent","emergency","no response","worst","terrible","collapsed","burst","death","injured","problem","dirty","smell","no water","power cut","கஷ்டம்","ஆபத்து"];
+const POS = ["please","kindly","request","thank","grateful"];
+const SEVERITY = {"Health":20,"Water Supply":18,"Electricity":16,"Law & Order":16,"Sanitation & Waste":12,"Roads & Transport":10,"Agriculture":8,"Welfare & Pension":8,"Education":6,"Land & Revenue":6,"General":5};
+
+function classify(text){
+  const t = text.toLowerCase(); let best=null,bestScore=0;
+  for(const [cat,[dept,kw]] of Object.entries(CATEGORIES)){
+    let s=0; for(const [k,w] of Object.entries(kw)) if(t.includes(k)) s+=w;
+    if(s>bestScore){bestScore=s;best=[cat,dept];}
+  }
+  if(!best) best=["General","District Collectorate (Grievance Cell)"];
+  let neg=0,pos=0;
+  NEG.forEach(w=>{if(t.includes(w))neg++;}); POS.forEach(w=>{if(t.includes(w))pos++;});
+  const sentiment = neg>pos ? (neg>=3?"Very Negative":"Negative") : pos>neg ? "Positive" : "Neutral";
+  let score = (SEVERITY[best[0]]||5) + Math.min(25,neg*7) + (t.includes("urgent")||t.includes("emergency")?20:0);
+  const people = t.match(/(\d+)\s*(families|people|houses|students)/);
+  if(people) score += Math.min(10, Math.round(parseInt(people[1])/10));
+  if(t.includes("whole")||t.includes("village")||t.includes("street")) score += 8;
+  const days = t.match(/(\d+)\s*days/);
+  if(days) score += Math.min(10, parseInt(days[1]));
+  score = Math.min(100, score);
+  const label = score>=70?"P1 Critical":score>=50?"P2 High":score>=30?"P3 Medium":"P4 Low";
+  return {category:best[0],department:best[1],sentiment,score,label};
+}
+function load(){ return JSON.parse(localStorage.getItem("demoPetitions")||"[]"); }
+function save(p){ localStorage.setItem("demoPetitions",JSON.stringify(p)); }
+function seed(){
+  if(load().length) return;
+  const samples=[
+    ["Ravi Kumar","Ward 5, Palani","Transformer wire collapsed on our street, very dangerous, whole street suffering for 10 days, urgent emergency"],
+    ["Meena","Ward 2","No drinking water supply for 5 days, 50 families suffering, pipeline leakage near the tank"],
+    ["Arun","Main Road","Garbage not collected near our street, drainage smell and mosquito problem"],
+    ["Divya","Govt School","Kindly request repair of broken bench in school classroom, please help, thank you"]];
+  const pets=samples.map(([name,loc,text],i)=>{
+    const c=classify(text);
+    return {id:"PET-DEMO"+(i+1),name,location:loc,text,...c,status:i===1?"In Progress":"Submitted",
+      note:i===1?"Pipeline repair team assigned":"",owner:null,history:["Submitted"]};
+  });
+  save(pets);
+}
+seed();
+let me = JSON.parse(localStorage.getItem("demoUser")||"null");
+const $ = id => document.getElementById(id);
+function show(id,text){ const el=$(id); el.style.display="block"; el.textContent=text; }
+function petHtml(p){
+  const cls = p.label.startsWith("P1")?"p1":p.label.startsWith("P2")?"p2":p.label.startsWith("P3")?"p3":"p4";
+  return `<div class="pet"><span class="${cls}">${p.label} · ${p.score}/100</span> · <b>${p.id}</b> · ${p.category}<br>
+    ${p.text}<br><span class="muted">${p.name}${p.location?" · "+p.location:""} · Sentiment: ${p.sentiment} · Status: <b>${p.status}</b>${p.note?" · Official note: "+p.note:""}</span></div>`;
+}
+function refresh(){
+  $("loggedOut").style.display = me?"none":"block";
+  $("loggedIn").style.display = me?"block":"none";
+  $("myCard").style.display = me&&me.role==="citizen"?"block":"none";
+  $("officialCard").style.display = me&&me.role==="official"?"block":"none";
+  if(!me) return;
+  $("welcomeText").innerHTML = `Welcome, <b>${me.name}</b> — ${me.role==="official"?"👨‍💼 Official, "+me.department:"👥 Citizen"}`;
+  const pets=load();
+  if(me.role==="citizen"){
+    const mine=pets.filter(p=>p.owner===me.username);
+    $("myList").innerHTML = mine.length?mine.map(petHtml).join(""):'<p class="muted">No petitions yet — submit one below.</p>';
+  } else {
+    $("officialSub").textContent = "Only "+me.department+" petitions · highest priority first";
+    const mine=pets.filter(p=>p.department===me.department).sort((a,b)=>b.score-a.score);
+    $("officialList").innerHTML = mine.length?mine.map(p=>petHtml(p)+
+      `<div class="row" style="margin:4px 0 10px"><select id="st-${p.id}" style="width:auto">
+        ${["Submitted","Under Review","In Progress","Resolved","Rejected"].map(s=>`<option ${s===p.status?"selected":""}>${s}</option>`).join("")}
+       </select><button type="button" onclick="updateStatus('${p.id}')">Save</button></div>`).join("")
+      :'<p class="muted">No petitions for this department yet. Submit one as a citizen first.</p>';
+  }
+}
+window.updateStatus = function(id){
+  const pets=load(); const p=pets.find(x=>x.id===id);
+  p.status=$("st-"+id).value;
+  p.note=prompt("Note for the citizen (optional):",p.note||"")||"";
+  p.history.push(p.status); save(pets); refresh();
+  alert(id+" updated to "+p.status);
+};
+function goLogin(role){
+  $("roleSelect").value=role; toggleRole();
+  $("authCard").scrollIntoView({behavior:"smooth"});
+}
+function toggleRole(){
+  const official=$("roleSelect").value==="official";
+  $("officerFields").style.display=official?"block":"none";
+  $("citizenFields").style.display=official?"none":"block";
+}
+$("roleSelect").addEventListener("change",toggleRole);
+$("citizenBtn").addEventListener("click",()=>goLogin("citizen"));
+$("officerBtn").addEventListener("click",()=>goLogin("official"));
+$("loginBtn").addEventListener("click",()=>{
+  const role=$("roleSelect").value, pw=$("authPassword").value;
+  if(role==="official"){
+    const user=$("officerUser").value;
+    if(pw!=="department@1234") return show("authResult","Wrong password. Officer demo password is department@1234");
+    me={role,username:user,name:user[0].toUpperCase()+user.slice(1)+" Officer",department:OFFICER_DEPT[user]};
+  } else {
+    const user=$("citizenUser").value.trim().toLowerCase();
+    if(!user) return show("authResult","Enter a username first.");
+    if(pw!==user) return show("authResult","Demo citizen login: password must be the same as your username.");
+    me={role,username:user,name:user[0].toUpperCase()+user.slice(1)};
+  }
+  localStorage.setItem("demoUser",JSON.stringify(me)); refresh();
+});
+$("logoutBtn").addEventListener("click",()=>{me=null;localStorage.removeItem("demoUser");refresh();});
+$("submitBtn").addEventListener("click",()=>{
+  const name=$("petName").value.trim(), text=$("petText").value.trim();
+  if(!name||!text) return show("submitResult","Name and problem description are required.");
+  const c=classify(text);
+  const id="PET-"+Math.random().toString(36).slice(2,8).toUpperCase();
+  const file=$("petFile").files[0];
+  const pets=load();
+  pets.unshift({id,name,location:$("petLocation").value.trim(),text,...c,status:"Submitted",note:"",
+    owner:me&&me.role==="citizen"?me.username:null,history:["Submitted"]});
+  save(pets); refresh();
+  show("submitResult",`✅ Petition submitted successfully\nTracking ID: ${id}\nCategory: ${c.category}\nDepartment: ${c.department}\nPriority: ${c.label} (${c.score}/100)\nSentiment: ${c.sentiment}\nStatus: Submitted${file?"\nAttachment: "+file.name+" (demo — OCR/voice runs in the full version)":""}`);
+  $("trackId").value=id;
+});
+$("trackBtn").addEventListener("click",()=>{
+  const id=$("trackId").value.trim().toUpperCase();
+  const p=load().find(x=>x.id===id);
+  if(!p) return show("trackResult","No petition found with ID "+id+" in this browser demo.");
+  show("trackResult",`${p.id} · ${p.category} → ${p.department}\nPriority: ${p.label} (${p.score}/100) · Sentiment: ${p.sentiment}\nStatus: ${p.status}${p.note?"\nOfficial note: "+p.note:""}\nHistory: ${p.history.join(" → ")}`);
+});
+refresh();
+</script>
+</body>
+</html>
