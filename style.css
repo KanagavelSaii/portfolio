@@ -109,3 +109,20 @@ a:hover{text-decoration:underline}
   .section{padding:46px 0}
   .brand p{white-space:normal}
 }
+
+/* Theme toggle + light mode (dark above stays the default) */
+.theme-toggle{font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:8px 14px;border-radius:999px;cursor:pointer;transition:.2s}
+.theme-toggle:hover{color:var(--text);background:var(--card2)}
+.theme-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-theme="light"]{
+  --bg:#f6f8fc; --bg2:#eef2f9; --card:rgba(15,23,42,.045); --card2:rgba(15,23,42,.08);
+  --line:rgba(15,23,42,.12); --text:#0f172a; --muted:#52627a;
+  --accent:#0369a1; --accent2:#7c3aed; --accent3:#047857;
+  --shadow:0 24px 60px rgba(15,23,42,.14);
+}
+:root[data-theme="light"] body::before{background:#bae6fd}
+:root[data-theme="light"] body::after{background:#ddd6fe}
+:root[data-theme="light"] .grid-bg{background-image:linear-gradient(rgba(15,23,42,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(15,23,42,.05) 1px,transparent 1px)}
+:root[data-theme="light"] .site-header{background:rgba(246,248,252,.8)}
+:root[data-theme="light"] .chip{color:#334155;background:rgba(15,23,42,.05)}
+:root[data-theme="light"] .timeline{border-left-color:rgba(15,23,42,.14)}
